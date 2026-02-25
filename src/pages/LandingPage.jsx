@@ -142,7 +142,7 @@ export default function LandingPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gold-500/30 bg-gold-500/10 text-gold-400 text-sm font-medium mb-8"
           >
             <span>✨</span>
-            Ramadan Kareem 1446H
+            Ramadan Kareem 1447H
             <span>✨</span>
           </motion.div>
 
