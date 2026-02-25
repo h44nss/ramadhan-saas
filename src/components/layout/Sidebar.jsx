@@ -32,7 +32,7 @@ export function Sidebar() {
         </div>
         <div>
           <h1 className="font-display font-bold text-white text-lg leading-none">NurPath</h1>
-          <p className="text-xs text-emerald-400 font-body">Ramadan 1446H</p>
+          <p className="text-xs text-emerald-400 font-body">Ramadan 1447H</p>
         </div>
       </div>
 
