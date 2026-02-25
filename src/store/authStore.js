@@ -10,7 +10,9 @@ export const useAuthStore = create((set, get) => ({
 
   initialize: async () => {
     try {
+      // 🔹 Get current session
       const { data: { session } } = await supabase.auth.getSession()
+
       if (session?.user) {
         set({ session, user: session.user })
         await get().fetchProfile(session.user.id)
@@ -21,15 +23,25 @@ export const useAuthStore = create((set, get) => ({
       set({ loading: false, initialized: true })
     }
 
-    // Listen for auth changes
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      set({ session, user: session?.user || null })
-      if (session?.user) {
-        await get().fetchProfile(session.user.id)
-      } else {
-        set({ profile: null })
+    // 🔹 Listen auth changes (fix memory leak)
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        set({
+          session,
+          user: session?.user ?? null,
+        })
+
+        if (session?.user) {
+          await get().fetchProfile(session.user.id)
+        } else {
+          set({ profile: null })
+        }
       }
-    })
+    )
+
+    return () => {
+      listener.subscription.unsubscribe()
+    }
   },
 
   fetchProfile: async (userId) => {
@@ -40,8 +52,10 @@ export const useAuthStore = create((set, get) => ({
         .eq('id', userId)
         .single()
 
+      // PGRST116 = no row found (normal if first login)
       if (error && error.code !== 'PGRST116') throw error
-      set({ profile: data })
+
+      set({ profile: data ?? null })
     } catch (error) {
       console.error('Fetch profile error:', error)
     }
@@ -54,11 +68,16 @@ export const useAuthStore = create((set, get) => ({
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .upsert({ id: user.id, ...updates })
+        .upsert({
+          id: user.id,
+          ...updates,
+          updated_at: new Date(),
+        })
         .select()
         .single()
 
       if (error) throw error
+
       set({ profile: data })
       return { data }
     } catch (error) {
@@ -68,6 +87,10 @@ export const useAuthStore = create((set, get) => ({
 
   signOut: async () => {
     await supabase.auth.signOut()
-    set({ user: null, profile: null, session: null })
+    set({
+      user: null,
+      profile: null,
+      session: null,
+    })
   },
 }))
